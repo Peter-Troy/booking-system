@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CheckCircle2Icon, CircleIcon } from "lucide-react";
 import { PageHeader, Section } from "@/components/manage/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/manage/skeletons";
 import { prisma } from "@/lib/db";
 import { requireStaff, visiblePropertiesWhere } from "@/lib/dal/staff";
@@ -37,13 +38,19 @@ function Stat({ label, value, href }: { label: string; value: number; href: stri
 async function DashboardContent() {
   const staff = await requireStaff();
   const where = visiblePropertiesWhere(staff);
-  const [settings, propertyCount, unitCount, staffCount] = await Promise.all([
+  const bookingScope = staff.role === "admin" ? {} : { propertyId: { in: staff.propertyIds } };
+  const now = new Date();
+  const [settings, propertyCount, unitCount, staffCount, upcoming, pencil] = await Promise.all([
     getSettings(),
     prisma.property.count({ where: { ...where, archivedAt: null } }),
     prisma.unit.count({
       where: { archivedAt: null, unitType: { archivedAt: null, property: { ...where, archivedAt: null } } },
     }),
     staff.role === "admin" ? prisma.staffUser.count() : Promise.resolve(0),
+    prisma.booking.count({
+      where: { ...bookingScope, status: { in: ["CONFIRMED", "CHECKED_IN"] }, items: { some: { endAt: { gte: now } } } },
+    }),
+    prisma.booking.count({ where: { ...bookingScope, status: "PENDING" } }),
   ]);
 
   return (
@@ -76,10 +83,19 @@ async function DashboardContent() {
         </Section>
       )}
 
-      <Section title="Bookings" description="Coming in the next build step.">
-        <p className="text-sm text-muted-foreground">
-          Phone and walk-in bookings, the calendar, and today&apos;s arrivals will appear here.
-        </p>
+      <Section
+        title="Bookings"
+        description="The calendar and today's arrivals come in the next build step."
+        actions={
+          <Link href="/manage/bookings/new" className={buttonVariants({ size: "sm" })}>
+            New booking
+          </Link>
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Stat label="Upcoming confirmed bookings" value={upcoming} href="/manage/bookings" />
+          <Stat label="Pencil bookings waiting" value={pencil} href="/manage/bookings?status=PENDING&view=all" />
+        </div>
       </Section>
     </div>
   );

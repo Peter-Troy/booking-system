@@ -50,3 +50,7 @@ next-env.d.ts
 
 # test tool cache
 /.vitest
+
+# browser test output
+/test-results
+/playwright-report

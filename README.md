@@ -7,7 +7,7 @@ Bookings for resorts, event places, and other properties. One codebase, two apps
 
 Each business that buys the system gets its own separate copy, with its own name, logo, data and database.
 
-## What's built so far (step 1 of 6)
+## What's built so far (steps 1–2 of 6)
 
 | Area | What works |
 |---|---|
@@ -15,6 +15,12 @@ Each business that buys the system gets its own separate copy, with its own name
 | Properties | Add, edit, show or hide on the website, archive, photos, extras (add-ons) |
 | Rooms, cottages & spaces | Types booked by night, day or hour; units (e.g. room 101); prices, weekend prices, extra-guest fee, holiday prices; booking rules |
 | Settings | Business details, logo, brand colour, currency, number format, time zone, weekend days, taxes & fees, online-request rules |
+| Bookings | Phone and walk-in bookings: search all properties for free units, pick units, find or add the guest, extras, discount, price preview, confirmed or pencil (hold until a time) |
+| No double bookings | A database rule refuses overlapping bookings for the same unit, including cleanup time between events; expired holds are released automatically |
+| Statuses & payments | Confirm, check in, complete, cancel (with reason), no-show; record payments, void with reason (managers), optional deposits per type (waivable by managers) |
+| Guests | Guest list and history, no-show count, staff notes, blocking |
+| Date blocks | Block a unit for repairs, owner use or a booking taken elsewhere |
+| Guest link | Every booking has a private link showing the booking, to send by text or chat app |
 | Change log | Every change records who made it and when (the screen to view it comes in step 5) |
 
 ## Setting it up on your computer
@@ -53,7 +59,9 @@ It prints a random password once. Sign in, change it under **My account**, and t
 | Command | What it does |
 |---|---|
 | `npm run dev` | Start the app on <http://localhost:3000> |
-| `npm test` | Run the automated tests |
+| `npm test` | Run the quick automated tests |
+| `npm run test:integration` | Run the database tests (uses the separate test database) |
+| `npm run test:e2e` | Run the browser tests (clicks through the app; uses the dev database) |
 | `npm run typecheck` | Check the code for type mistakes |
 | `npm run lint` | Check code style and common mistakes |
 | `npm run db:up` | Start the local database |
@@ -85,4 +93,6 @@ Rules worth knowing:
 ## Notes
 
 - This uses Next.js 16 with Cache Components. Pages read the database inside `<Suspense>` boundaries; see `AGENTS.md` and the docs in `node_modules/next/dist/docs/`.
+- After changing `prisma/schema.prisma`, run `npm run db:migrate` and **restart** `npm run dev`; the running server keeps the old database client.
+- The no-double-booking rule is written by hand in `prisma/migrations/*_bookings/migration.sql` (Prisma can't express it). Keep it when editing migrations.
 - On Windows, run tests with `npm test` (not `npx vitest`). Git Bash reports the drive letter in lowercase, which breaks the test tool; `scripts/run-vitest.mjs` fixes that.

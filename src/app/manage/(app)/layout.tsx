@@ -12,6 +12,8 @@ import { getSettings } from "@/lib/settings";
 function navItemsFor(role: StaffRole): NavItem[] {
   const items: NavItem[] = [
     { href: "/manage", label: "Dashboard", icon: "dashboard" },
+    { href: "/manage/bookings", label: "Bookings", icon: "bookings" },
+    { href: "/manage/customers", label: "Guests", icon: "guests" },
     { href: "/manage/properties", label: "Properties", icon: "properties" },
   ];
   if (role === "admin") {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parsePercent } from "@/lib/money";
 import { optionalEmail, optionalText, optionalUrl, requiredText } from "@/lib/form";
 import { windowLengthMinutes } from "@/lib/time";
 import { listField, moneyField, optionalMoneyField, optionalTimeField, dateField, timeField } from "./fields";
@@ -75,6 +76,19 @@ export function unitTypeSchema(decimals: number) {
       bufferMinutes: wholeNumber("Cleanup time", 0, 1440),
       advanceNoticeHours: wholeNumber("Advance notice", 0, 8760),
       bookingWindowDays: wholeNumber("How far ahead", 1, 1095),
+      depositPercent: z
+        .string()
+        .optional()
+        .transform((v, ctx) => {
+          if (!v || !v.trim()) return 0;
+          const basisPoints = parsePercent(v);
+          if (basisPoints === null) {
+            ctx.addIssue({ code: "custom", message: "Enter a percentage between 0 and 100." });
+            return z.NEVER;
+          }
+          return Number(basisPoints);
+        }),
+      depositDueDays: z.preprocess((v) => (v === undefined || v === "" ? "7" : v), wholeNumber("Deposit due", 0, 365)),
       isActive: checkbox,
     })
     .superRefine((data, ctx) => {

@@ -19,6 +19,8 @@ import { deletePhoto, uploadPhoto } from "../../../actions";
 import {
   addSeasonalRate,
   addUnits,
+  createBlockAction,
+  deleteBlockAction,
   archiveUnit,
   archiveUnitType,
   deleteSeasonalRate,
@@ -28,6 +30,10 @@ import {
 import { UnitTypeForm } from "../unit-type-form";
 import { SeasonalRates } from "./seasonal-rates";
 import { UnitsManager } from "./units-manager";
+import { BlocksManager } from "./blocks-manager";
+import { prisma } from "@/lib/db";
+import { formatDay } from "@/lib/bookings/format";
+import { todayLocal } from "@/lib/bookings/time";
 
 export const metadata: Metadata = { title: "Type" };
 
@@ -40,6 +46,12 @@ async function UnitTypeContent({ params }: { params: Params }) {
   if (!unitType) notFound();
 
   const canEdit = can(staff, "property.edit", propertyId);
+  const canBlock = can(staff, "booking.manage", propertyId);
+  const blocks = await prisma.bookingItem.findMany({
+    where: { kind: "BLOCK", unit: { unitTypeId: unitType.id }, endAt: { gte: new Date() } },
+    include: { unit: { select: { name: true } } },
+    orderBy: { startAt: "asc" },
+  });
   const decimals = currencyDecimals(settings.currency);
   const money = (amount: bigint) => formatMoney(amount, settings.currency, settings.locale);
   const toInput = (amount: bigint | null) => (amount === null ? "" : moneyToInput(amount, decimals));
@@ -96,8 +108,25 @@ async function UnitTypeContent({ params }: { params: Params }) {
               bufferMinutes: String(unitType.bufferMinutes),
               advanceNoticeHours: String(unitType.advanceNoticeHours),
               bookingWindowDays: String(unitType.bookingWindowDays),
+              depositPercent: unitType.depositBasisPoints ? String(unitType.depositBasisPoints / 100) : "",
+              depositDueDays: String(unitType.depositDueDays),
               isActive: unitType.isActive,
             }}
+          />
+        </Section>
+
+        <Section title="Blocked dates" description="Blocked units can't be booked on those days.">
+          <BlocksManager
+            canEdit={canBlock}
+            today={todayLocal(settings.timeZone)}
+            actions={{ create: createBlockAction, remove: deleteBlockAction }}
+            units={unitType.units.map((u) => ({ id: u.id, name: u.name }))}
+            blocks={blocks.map((b) => ({
+              id: b.id,
+              unitName: b.unit.name,
+              period: `${formatDay(b.startAt, settings.timeZone, settings.locale)} – ${formatDay(new Date(b.endAt.getTime() - 1), settings.timeZone, settings.locale)}`,
+              reason: b.blockReason ?? "",
+            }))}
           />
         </Section>
 

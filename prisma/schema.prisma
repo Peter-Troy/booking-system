@@ -17,29 +17,29 @@ datasource db {
 // ─────────────────────────────────────────────────────────────
 
 model Setting {
-  id               Int       @id @default(1)
-  businessName     String    @default("My Properties")
-  tagline          String?
-  logoKey          String?
-  primaryColor     String    @default("#0f766e")
-  contactEmail     String?
-  contactPhone     String?
-  address          String?
-  websiteUrl       String?
-  facebookUrl      String?
-  instagramUrl     String?
-  currency         String    @default("USD")
-  locale           String    @default("en-US")
-  timeZone         String    @default("UTC")
+  id                Int       @id @default(1)
+  businessName      String    @default("My Properties")
+  tagline           String?
+  logoKey           String?
+  primaryColor      String    @default("#0f766e")
+  contactEmail      String?
+  contactPhone      String?
+  address           String?
+  websiteUrl        String?
+  facebookUrl       String?
+  instagramUrl      String?
+  currency          String    @default("USD")
+  locale            String    @default("en-US")
+  timeZone          String    @default("UTC")
   /// Nights that use the weekend rate, by check-in weekday (0 = Sunday … 6 = Saturday).
-  weekendNights    Int[]     @default([5, 6])
+  weekendNights     Int[]     @default([5, 6])
   /// Days that use the weekend rate for by-day and by-hour units.
-  weekendDays      Int[]     @default([0, 6])
-  holdHours        Int       @default(24)
-  cancelCutoffHours Int      @default(48)
-  maxOpenRequests  Int       @default(2)
-  setupCompletedAt DateTime?
-  updatedAt        DateTime  @updatedAt
+  weekendDays       Int[]     @default([0, 6])
+  holdHours         Int       @default(24)
+  cancelCutoffHours Int       @default(48)
+  maxOpenRequests   Int       @default(2)
+  setupCompletedAt  DateTime?
+  updatedAt         DateTime  @updatedAt
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -85,6 +85,7 @@ model Property {
   staffAccess StaffPropertyAccess[]
   fees        Fee[]
   addOns      AddOn[]
+  bookings    Booking[]
 }
 
 model UnitType {
@@ -113,6 +114,10 @@ model UnitType {
   bufferMinutes      Int         @default(0)
   advanceNoticeHours Int         @default(0)
   bookingWindowDays  Int         @default(365)
+  /// Deposit needed before a booking is confirmed, in basis points of the price (2000 = 20%). 0 = no deposit.
+  depositBasisPoints Int         @default(0)
+  /// Days after booking that the deposit is due.
+  depositDueDays     Int         @default(7)
   isActive           Boolean     @default(true)
   sortOrder          Int         @default(0)
   archivedAt         DateTime?
@@ -156,7 +161,8 @@ model Unit {
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
-  unitType UnitType @relation(fields: [unitTypeId], references: [id], onDelete: Restrict)
+  unitType UnitType      @relation(fields: [unitTypeId], references: [id], onDelete: Restrict)
+  items    BookingItem[]
 
   @@unique([unitTypeId, name])
 }
@@ -345,4 +351,164 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Customers, bookings and payments
+// ─────────────────────────────────────────────────────────────
+
+model Customer {
+  id          String   @id @default(cuid())
+  name        String
+  phone       String
+  email       String?
+  notes       String?
+  noShowCount Int      @default(0)
+  /// Blocked customers can't send online requests (step 4); staff see a warning.
+  blocked     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bookings Booking[]
+
+  @@index([phone])
+  @@index([email])
+  @@index([name])
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  DECLINED
+  CANCELLED
+  NO_SHOW
+  EXPIRED
+}
+
+enum BookingSource {
+  PHONE
+  WALK_IN
+  ONLINE
+}
+
+model Booking {
+  id              String        @id @default(cuid())
+  /// Random code to read out to the guest, e.g. BK-7KQ2M9.
+  ref             String        @unique
+  /// Secret for the guest's private confirmation link.
+  accessToken     String        @unique
+  propertyId      String
+  customerId      String
+  status          BookingStatus @default(CONFIRMED)
+  source          BookingSource @default(PHONE)
+  guests          Int
+  eventType       String?
+  notes           String?
+  /// Pending bookings stop holding their dates after this time.
+  holdExpiresAt   DateTime?
+  subtotal        BigInt
+  discount        BigInt        @default(0)
+  discountReason  String?
+  feesTotal       BigInt        @default(0)
+  total           BigInt
+  /// Price lines as shown to the guest (JSON).
+  priceBreakdown  Json
+  depositRequired BigInt        @default(0)
+  depositDueAt    DateTime?
+  ruleOverride    String?
+  createdById     String?
+  createdByName   String?
+  confirmedAt     DateTime?
+  checkedInAt     DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  property Property       @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  customer Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  items    BookingItem[]
+  addOns   BookingAddOn[]
+  payments Payment[]
+
+  @@index([propertyId, status])
+  @@index([customerId])
+  @@index([createdAt])
+}
+
+enum CalendarEntryKind {
+  BOOKING
+  BLOCK
+}
+
+/// One unit taken for a period: part of a booking, or a date block (maintenance, owner use…).
+/// A database rule stops two entries for the same unit overlapping while blocksCalendar is true.
+model BookingItem {
+  id             String            @id @default(cuid())
+  kind           CalendarEntryKind @default(BOOKING)
+  bookingId      String?
+  unitId         String
+  startAt        DateTime          @db.Timestamptz(3)
+  endAt          DateTime          @db.Timestamptz(3)
+  /// endAt plus cleanup time. The no-overlap rule uses startAt → blockedUntil.
+  blockedUntil   DateTime          @db.Timestamptz(3)
+  blocksCalendar Boolean           @default(true)
+  /// Copied from the booking so expired holds can be released without a join.
+  holdExpiresAt  DateTime?
+  price          BigInt            @default(0)
+  blockReason    String?
+  createdById    String?
+  createdAt      DateTime          @default(now())
+
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  unit    Unit     @relation(fields: [unitId], references: [id], onDelete: Restrict)
+
+  @@index([unitId, startAt])
+  @@index([bookingId])
+  @@index([startAt])
+}
+
+model BookingAddOn {
+  id        String       @id @default(cuid())
+  bookingId String
+  addOnId   String?
+  name      String
+  pricing   AddOnPricing
+  unitPrice BigInt
+  quantity  Int
+  total     BigInt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  EWALLET
+  CARD
+  OTHER
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  bookingId      String
+  amount         BigInt
+  method         PaymentMethod
+  reference      String?
+  note           String?
+  paidAt         DateTime
+  recordedById   String?
+  recordedByName String?
+  /// Payments are never deleted; mistakes are voided with a reason.
+  voidedAt       DateTime?
+  voidReason     String?
+  voidedByName   String?
+  createdAt      DateTime      @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId])
 }

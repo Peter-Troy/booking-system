@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node scripts/run-vitest.mjs run",
+    "test": "node scripts/run-vitest.mjs run --project unit",
     "test:watch": "node scripts/run-vitest.mjs",
     "db:up": "docker compose up -d",
     "db:migrate": "prisma migrate dev",
@@ -16,7 +16,10 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
     "create-admin": "tsx scripts/create-admin.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test:integration": "node scripts/run-vitest.mjs run --project integration",
+    "test:all": "node scripts/run-vitest.mjs run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -43,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",
     "@types/pg": "^8.23.1",

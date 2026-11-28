@@ -33,7 +33,9 @@ export type Permission =
   | "property.create"
   | "property.archive"
   | "property.edit"
-  | "property.view";
+  | "property.view"
+  | "booking.manage"
+  | "payment.void";
 
 const ADMIN_ONLY: ReadonlySet<Permission> = new Set([
   "settings.manage",
@@ -61,7 +63,10 @@ export function can(actor: Actor, permission: Permission, propertyId?: string): 
     case "property.edit":
       return actor.role === "manager" && hasPropertyAccess(actor, propertyId);
     case "property.view":
+    case "booking.manage":
       return hasPropertyAccess(actor, propertyId);
+    case "payment.void":
+      return actor.role === "manager" && hasPropertyAccess(actor, propertyId);
     default:
       return false;
   }

@@ -118,6 +118,7 @@ async function main() {
             closeMinutes: 2 * 60,
             bufferMinutes: 60,
             advanceNoticeHours: 48,
+            depositBasisPoints: 3000,
             units: { create: { name: "Main Hall" } },
           },
           {

@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { Building2Icon, LayoutDashboardIcon, MenuIcon, SettingsIcon, UsersIcon } from "lucide-react";
+import { Building2Icon, CalendarCheckIcon, ContactIcon, LayoutDashboardIcon, MenuIcon, SettingsIcon, UsersIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const ICONS = {
   dashboard: LayoutDashboardIcon,
+  bookings: CalendarCheckIcon,
+  guests: ContactIcon,
   properties: Building2Icon,
   staff: UsersIcon,
   settings: SettingsIcon,

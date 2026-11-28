@@ -27,6 +27,8 @@ export type UnitTypeFormValues = {
   bufferMinutes: string;
   advanceNoticeHours: string;
   bookingWindowDays: string;
+  depositPercent: string;
+  depositDueDays: string;
   isActive: boolean;
 };
 
@@ -47,6 +49,8 @@ export const EMPTY_UNIT_TYPE: UnitTypeFormValues = {
   bufferMinutes: "0",
   advanceNoticeHours: "0",
   bookingWindowDays: "365",
+  depositPercent: "",
+  depositDueDays: "7",
   isActive: true,
 };
 
@@ -269,6 +273,24 @@ export function UnitTypeForm({
               type="number"
               min={1}
               required
+            />
+            <TextField
+              label="Deposit to confirm (%)"
+              name="depositPercent"
+              state={state}
+              defaultValue={initial.depositPercent}
+              inputMode="decimal"
+              placeholder="No deposit"
+              description="Bookings stay pending until this share of the price is paid. Leave empty for none."
+            />
+            <TextField
+              label="Deposit due within (days)"
+              name="depositDueDays"
+              state={state}
+              defaultValue={initial.depositDueDays}
+              type="number"
+              min={0}
+              max={365}
             />
           </div>
           <CheckboxField

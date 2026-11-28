@@ -10,6 +10,8 @@ import { errorState, formValues, successState, validationErrorState, type FormSt
 import { currencyDecimals } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 import { seasonalRateSchema, unitNamesSchema, unitSchema, unitTypeSchema } from "@/lib/validation/property";
+import { blockSchema } from "@/lib/validation/booking";
+import { createBlock, deleteBlock } from "@/lib/bookings/service";
 
 const NO_PERMISSION = "You don't have permission to do this. Ask an admin if you need access.";
 
@@ -34,6 +36,8 @@ function unitTypeData(d: UnitTypeInput) {
     bufferMinutes: d.bufferMinutes,
     advanceNoticeHours: d.advanceNoticeHours,
     bookingWindowDays: d.bookingWindowDays,
+    depositBasisPoints: d.depositPercent,
+    depositDueDays: d.depositDueDays,
     isActive: d.isActive,
   };
 }
@@ -286,4 +290,44 @@ export async function deleteSeasonalRate(_prev: FormState, formData: FormData): 
 
   refresh();
   return successState("Special price removed.");
+}
+
+// ─── Date blocks (repairs, owner use, booked elsewhere) ──────
+
+export async function createBlockAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const values = formValues(formData);
+  const unit = await prisma.unit.findFirst({
+    where: { id: values.unitId ?? "", archivedAt: null },
+    include: { unitType: { select: { propertyId: true } } },
+  });
+  const staff = unit ? await staffWithPermission("booking.manage", unit.unitType.propertyId) : null;
+  if (!unit || !staff) return errorState(NO_PERMISSION, values);
+
+  const parsed = blockSchema.safeParse(values);
+  if (!parsed.success) return validationErrorState(parsed.error, values);
+
+  const s = await getSettings();
+  const result = await createBlock(
+    prisma,
+    { timeZone: s.timeZone, currency: s.currency, locale: s.locale, weekendNights: s.weekendNights, weekendDays: s.weekendDays, holdHours: s.holdHours },
+    parsed.data,
+    staff,
+  );
+  if (!result.ok) return errorState(result.error, values);
+  refresh();
+  return successState(`${unit.name} blocked.`);
+}
+
+export async function deleteBlockAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const block = await prisma.bookingItem.findUnique({
+    where: { id: String(formData.get("blockId") ?? "") },
+    include: { unit: { include: { unitType: { select: { propertyId: true } } } } },
+  });
+  const staff = block ? await staffWithPermission("booking.manage", block.unit.unitType.propertyId) : null;
+  if (!block || !staff) return errorState(NO_PERMISSION);
+
+  const result = await deleteBlock(prisma, block.id, staff);
+  if (!result.ok) return errorState(result.error);
+  refresh();
+  return successState("Block removed.");
 }

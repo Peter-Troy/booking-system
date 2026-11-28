@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-// Run tests with `npm test` (see scripts/run-vitest.mjs for why on Windows).
+// Run tests with `npm test` / `npm run test:integration` (see scripts/run-vitest.mjs for why on Windows).
 export default defineConfig({
   resolve: {
     alias: {
@@ -12,6 +12,28 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          include: ["src/**/*.test.ts"],
+          exclude: ["src/**/*.int.test.ts"],
+        },
+      },
+      {
+        // Uses the separate test database (TEST_DATABASE_URL), wiped before each run.
+        extends: true,
+        test: {
+          name: "integration",
+          include: ["src/**/*.int.test.ts"],
+          globalSetup: ["./src/test/integration-global-setup.ts"],
+          setupFiles: ["./src/test/integration-env.ts"],
+          fileParallelism: false,
+          testTimeout: 30_000,
+          hookTimeout: 60_000,
+        },
+      },
+    ],
   },
 });

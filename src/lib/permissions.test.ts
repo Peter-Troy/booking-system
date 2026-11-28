@@ -49,3 +49,19 @@ describe("permissions", () => {
     expect(isStaffRole(undefined)).toBe(false);
   });
 });
+
+describe("booking permissions", () => {
+  it("lets every role take bookings at their own properties only", () => {
+    expect(can(frontdesk, "booking.manage", "p1")).toBe(true);
+    expect(can(frontdesk, "booking.manage", "p3")).toBe(false);
+    expect(can(manager, "booking.manage", "p1")).toBe(true);
+    expect(can(manager, "booking.manage", "p2")).toBe(false);
+  });
+
+  it("lets only managers (own properties) and admins void payments or waive deposits", () => {
+    expect(can(frontdesk, "payment.void", "p1")).toBe(false);
+    expect(can(manager, "payment.void", "p1")).toBe(true);
+    expect(can(manager, "payment.void", "p2")).toBe(false);
+    expect(can(admin, "payment.void", "p9")).toBe(true);
+  });
+});
