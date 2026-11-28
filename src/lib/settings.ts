@@ -1,5 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 import { prisma } from "@/lib/db";
 import type { Setting } from "@/generated/prisma/client";
 
@@ -31,9 +32,15 @@ export const DEFAULT_SETTINGS: Setting = {
 
 /**
  * Business settings, cached until they are changed (the settings page calls
- * updateTag). Only call this at request time, never during the build.
+ * updateTag). Always waits for a real request first, so the build (which has
+ * no database) never tries to read them.
  */
 export async function getSettings(): Promise<Setting> {
+  await connection();
+  return readSettings();
+}
+
+async function readSettings(): Promise<Setting> {
   "use cache";
   cacheTag(SETTINGS_TAG);
   cacheLife("days");

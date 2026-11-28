@@ -19,7 +19,9 @@
     "postinstall": "prisma generate",
     "test:integration": "node scripts/run-vitest.mjs run --project integration",
     "test:all": "node scripts/run-vitest.mjs run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "job": "node scripts/run-job.mjs",
+    "db:demo-bookings": "tsx scripts/demo-bookings.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -34,6 +36,7 @@
     "lucide-react": "^1.82.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
+    "nodemailer": "^10.6.1",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
@@ -49,6 +52,7 @@
     "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",

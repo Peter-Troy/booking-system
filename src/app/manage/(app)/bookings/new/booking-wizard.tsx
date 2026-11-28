@@ -106,9 +106,19 @@ function CustomerPicker({ onPick, picked }: { onPick: (c: CustomerMatch | null) 
   );
 }
 
-function SearchForm({ state, action, properties }: { state: SearchState; action: (fd: FormData) => void; properties: { id: string; name: string }[] }) {
-  const [mode, setMode] = useState<Mode>((state.values?.mode as Mode) ?? "NIGHT");
-  const v = state.values ?? {};
+function SearchForm({
+  state,
+  action,
+  properties,
+  initialValues,
+}: {
+  state: SearchState;
+  action: (fd: FormData) => void;
+  properties: { id: string; name: string }[];
+  initialValues: Record<string, string>;
+}) {
+  const v = state.values ?? initialValues;
+  const [mode, setMode] = useState<Mode>((["NIGHT", "DAY", "HOUR"].includes(v.mode) ? v.mode : "NIGHT") as Mode);
   return (
     <form action={action} className="grid gap-4 rounded-xl border bg-card p-4 sm:p-6">
       <div className="grid gap-2 sm:grid-cols-3">
@@ -412,10 +422,12 @@ export function BookingWizard({
   properties,
   currency,
   defaultHoldDate,
+  initialValues = {},
 }: {
   properties: { id: string; name: string }[];
   currency: string;
   defaultHoldDate: string;
+  initialValues?: Record<string, string>;
 }) {
   const [searchState, search] = useActionState(searchAction, initialFormState as SearchState);
   // A selection only belongs to the search it was made in; a new search clears it.
@@ -430,7 +442,7 @@ export function BookingWizard({
 
   return (
     <div className="grid gap-6">
-      <SearchForm state={searchState} action={search} properties={properties} />
+      <SearchForm state={searchState} action={search} properties={properties} initialValues={initialValues} />
       {searchState.results && (
         <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr] lg:items-start">
           <div className="grid gap-2">

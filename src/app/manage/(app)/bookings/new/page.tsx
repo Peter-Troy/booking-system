@@ -10,8 +10,16 @@ import { BookingWizard } from "./booking-wizard";
 
 export const metadata: Metadata = { title: "New booking" };
 
-async function Wizard() {
+const PREFILL_KEYS = ["mode", "propertyId", "checkIn", "checkOut", "startDate", "endDate", "date", "startTime", "endTime", "guests"];
+
+async function Wizard({ searchParams }: { searchParams: PageProps<"/manage/bookings/new">["searchParams"] }) {
   const staff = await requireStaff();
+  const params = await searchParams;
+  const initialValues: Record<string, string> = {};
+  for (const key of PREFILL_KEYS) {
+    const value = params[key];
+    if (typeof value === "string" && value.length <= 40) initialValues[key] = value;
+  }
   const [properties, settings] = await Promise.all([
     prisma.property.findMany({
       where: { ...visiblePropertiesWhere(staff), archivedAt: null },
@@ -25,11 +33,12 @@ async function Wizard() {
       properties={properties}
       currency={settings.currency}
       defaultHoldDate={addDays(todayLocal(settings.timeZone), Math.max(1, Math.ceil(settings.holdHours / 24)))}
+      initialValues={initialValues}
     />
   );
 }
 
-export default function NewBookingPage() {
+export default function NewBookingPage({ searchParams }: PageProps<"/manage/bookings/new">) {
   return (
     <>
       <PageHeader
@@ -38,7 +47,7 @@ export default function NewBookingPage() {
         back={{ href: "/manage/bookings", label: "Bookings" }}
       />
       <Suspense fallback={<PageSkeleton />}>
-        <Wizard />
+        <Wizard searchParams={searchParams} />
       </Suspense>
     </>
   );

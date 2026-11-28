@@ -8,6 +8,10 @@ import { PageSkeleton } from "@/components/manage/skeletons";
 import { prisma } from "@/lib/db";
 import { requireStaff, visiblePropertiesWhere } from "@/lib/dal/staff";
 import { getSettings } from "@/lib/settings";
+import { DayTables } from "@/components/manage/day-tables";
+import { getAttention, getDayLists } from "@/lib/dal/operations";
+import { formatMoment } from "@/lib/bookings/format";
+import { todayLocal } from "@/lib/bookings/time";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -53,8 +57,42 @@ async function DashboardContent() {
     prisma.booking.count({ where: { ...bookingScope, status: "PENDING" } }),
   ]);
 
+  const scopeIds = staff.role === "admin" ? "all" : staff.propertyIds;
+  const [[todayList], attention] = await Promise.all([
+    getDayLists(scopeIds, todayLocal(settings.timeZone), 1, settings.timeZone),
+    getAttention(scopeIds),
+  ]);
+  const f = { timeZone: settings.timeZone, locale: settings.locale, currency: settings.currency };
+
   return (
     <div className="grid gap-6">
+      <Section
+        title="Today"
+        description={`${attention.inHouse} booking${attention.inHouse === 1 ? "" : "s"} checked in right now.`}
+        actions={
+          <Link href="/manage/calendar" className={buttonVariants({ size: "sm", variant: "outline" })}>
+            Open calendar
+          </Link>
+        }
+      >
+        <DayTables list={todayList} f={f} showProperty={scopeIds === "all" || scopeIds.length > 1} />
+      </Section>
+
+      {attention.expiringHolds.length > 0 && (
+        <Section title="Pencil bookings ending soon" description="Confirm these, or the dates open up again.">
+          <ul className="divide-y rounded-lg border text-sm">
+            {attention.expiringHolds.map((b) => (
+              <li key={b.id} className="flex flex-wrap justify-between gap-2 p-2">
+                <Link href={`/manage/bookings/${b.id}`} className="font-medium underline-offset-4 hover:underline">
+                  {b.ref} · {b.customer.name}
+                </Link>
+                <span className="text-muted-foreground">until {formatMoment(b.holdExpiresAt!, settings.timeZone, settings.locale)}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-3">
         <Stat label="Properties" value={propertyCount} href="/manage/properties" />
         <Stat label="Rooms, cottages & spaces" value={unitCount} href="/manage/properties" />
@@ -85,7 +123,7 @@ async function DashboardContent() {
 
       <Section
         title="Bookings"
-        description="The calendar and today's arrivals come in the next build step."
+        description="All upcoming and waiting bookings."
         actions={
           <Link href="/manage/bookings/new" className={buttonVariants({ size: "sm" })}>
             New booking

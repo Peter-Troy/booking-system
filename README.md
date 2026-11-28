@@ -7,7 +7,7 @@ Bookings for resorts, event places, and other properties. One codebase, two apps
 
 Each business that buys the system gets its own separate copy, with its own name, logo, data and database.
 
-## What's built so far (steps 1–2 of 6)
+## What's built so far (steps 1–3 of 6)
 
 | Area | What works |
 |---|---|
@@ -21,6 +21,10 @@ Each business that buys the system gets its own separate copy, with its own name
 | Guests | Guest list and history, no-show count, staff notes, blocking |
 | Date blocks | Block a unit for repairs, owner use or a booking taken elsewhere |
 | Guest link | Every booking has a private link showing the booking, to send by text or chat app |
+| Calendar | Rows = rooms and spaces, columns = days (or hours in day view); bookings as bars; click an empty spot to book it |
+| Today | Dashboard shows today's arrivals, departures, events, and pencil bookings ending soon |
+| Offline backup | Printable 7-day list per property, and a morning email with the same list |
+| Going live | Docker image, first-time setup page, timed jobs, step-by-step guide in [docs/DEPLOY.md](docs/DEPLOY.md) |
 | Change log | Every change records who made it and when (the screen to view it comes in step 5) |
 
 ## Setting it up on your computer
@@ -67,6 +71,8 @@ It prints a random password once. Sign in, change it under **My account**, and t
 | `npm run db:up` | Start the local database |
 | `npm run db:migrate` | Apply database changes |
 | `npm run db:studio` | Browse the database in your browser |
+| `npm run db:demo-bookings` | Add sample bookings for the next two weeks (development only) |
+| `npm run job -- daily` | Send the morning emails now (saved to `storage/outbox` without an email service) |
 | `npm run build` | Build the production version |
 
 ## How the code is organised

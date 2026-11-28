@@ -1,4 +1,3 @@
-import "server-only";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
