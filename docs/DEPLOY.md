@@ -101,6 +101,12 @@ Do this after the owner app has run smoothly for a while.
 - [ ] Send yourself a test request from your phone; confirm it in the owner app; check both emails arrive
 - [ ] Staff know to keep the owner app open (for the pop-up) and to answer requests before holds run out
 
+## Your data and guests' privacy
+
+- **Full export:** Settings → Your data → **Export everything** downloads all business data as one JSON file. Do this before cancelling a buyer's copy, and give them the file. Photos are not inside it: copy the photo storage folder or bucket too.
+- **A guest asks to be forgotten:** open the guest (Guests → name) as an admin → **Remove personal details**. Their bookings must be finished, cancelled or declined first. Emails already sent can't be recalled; mention this if asked.
+- **Backups still hold old data** for up to 30 days, until they roll over. Say so in your privacy policy.
+
 ## Updating
 
 Push changes to GitHub → Coolify builds and redeploys. Database changes apply automatically on start. Update your own copy first, check it, then buyers' copies.

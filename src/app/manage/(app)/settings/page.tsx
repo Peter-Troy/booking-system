@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { DownloadIcon } from "lucide-react";
 import { PageHeader, Section } from "@/components/manage/page-header";
+import { buttonVariants } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/manage/skeletons";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/dal/staff";
@@ -140,6 +142,21 @@ async function SettingsContent() {
             onlineRequests: settings.onlineRequests,
           }}
         />
+      </Section>
+
+      <Section
+        title="Your data"
+        description="Download everything in one file: properties, prices, guests, bookings, payments, staff (without passwords) and the change log. Keep a copy for your records, or hand it over if you move to another system."
+      >
+        <div className="grid gap-2 text-sm">
+          <a href="/api/manage/export/everything" className={buttonVariants({ variant: "outline", className: "w-fit" })} download>
+            <DownloadIcon />
+            Export everything (JSON)
+          </a>
+          <p className="text-muted-foreground">
+            Photos aren&apos;t inside the file; they are kept in the photo storage. Spreadsheets of bookings, payments and occupancy are on the Reports page.
+          </p>
+        </div>
       </Section>
     </div>
   );

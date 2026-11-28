@@ -368,6 +368,8 @@ model Customer {
   noShowCount Int      @default(0)
   /// Blocked customers can't send online requests (step 4); staff see a warning.
   blocked     Boolean  @default(false)
+  /// Set when the guest's personal details were removed on request; the bookings stay for reports.
+  erasedAt    DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

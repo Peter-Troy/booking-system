@@ -35,7 +35,10 @@ export type Permission =
   | "property.edit"
   | "property.view"
   | "booking.manage"
-  | "payment.void";
+  | "payment.void"
+  | "report.view"
+  | "guest.erase"
+  | "data.export";
 
 const ADMIN_ONLY: ReadonlySet<Permission> = new Set([
   "settings.manage",
@@ -43,6 +46,8 @@ const ADMIN_ONLY: ReadonlySet<Permission> = new Set([
   "audit.view",
   "property.create",
   "property.archive",
+  "guest.erase",
+  "data.export",
 ]);
 
 export function hasPropertyAccess(actor: Actor, propertyId: string | undefined): boolean {
@@ -67,6 +72,9 @@ export function can(actor: Actor, permission: Permission, propertyId?: string): 
       return hasPropertyAccess(actor, propertyId);
     case "payment.void":
       return actor.role === "manager" && hasPropertyAccess(actor, propertyId);
+    case "report.view":
+      // Without a property id: may open reports at all (they only ever show assigned properties).
+      return actor.role === "manager" && (propertyId === undefined || hasPropertyAccess(actor, propertyId));
     default:
       return false;
   }

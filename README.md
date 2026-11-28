@@ -7,7 +7,7 @@ Bookings for resorts, event places, and other properties. One codebase, two apps
 
 Each business that buys the system gets its own separate copy, with its own name, logo, data and database.
 
-## What's built so far (steps 1–4 of 6)
+## What's built so far (steps 1–5 of 6)
 
 | Area | What works |
 |---|---|
@@ -31,7 +31,11 @@ Each business that buys the system gets its own separate copy, with its own name
 | Guest emails | Request received, confirmed, declined, cancelled, expired; failed emails are retried by the timed job |
 | Guest self-service | Private link shows the booking; guests can cancel online until the cut-off |
 | Guest accounts (optional) | Sign up with email confirmation, sign in, forgot password; "My bookings" shows every booking made with that email |
-| Change log | Every change records who made it and when (the screen to view it comes in step 5) |
+| Reports | Managers and admins: occupancy per type (nights, days or hours, minus blocked days), money booked vs collected, still to collect, payments by method, bookings by source, how online requests ended; any date range and property |
+| Spreadsheets | Download bookings, payments and occupancy for the chosen period as CSV (opens in Excel or Google Sheets) |
+| Change log | Every change records who made it and when; admins can search and filter it, and see what changed |
+| Remove guest details | Admins can remove a guest's name, phone, email, notes and online account on request (also from the change log); bookings and amounts stay for reports |
+| Export everything | Admins can download all business data as one JSON file (Settings → Your data); passwords and login secrets are left out |
 
 ## Setting it up on your computer
 

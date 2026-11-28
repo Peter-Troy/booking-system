@@ -65,3 +65,23 @@ describe("booking permissions", () => {
     expect(can(admin, "payment.void", "p9")).toBe(true);
   });
 });
+
+describe("reports and data permissions", () => {
+  it("lets managers see reports for their own properties, never front desk", () => {
+    expect(can(manager, "report.view")).toBe(true);
+    expect(can(manager, "report.view", "p1")).toBe(true);
+    expect(can(manager, "report.view", "p2")).toBe(false);
+    expect(can(frontdesk, "report.view")).toBe(false);
+    expect(can(frontdesk, "report.view", "p1")).toBe(false);
+    expect(can(admin, "report.view", "p9")).toBe(true);
+  });
+
+  it("keeps removing guest details and exporting everything admin-only", () => {
+    for (const actor of [manager, frontdesk]) {
+      expect(can(actor, "guest.erase")).toBe(false);
+      expect(can(actor, "data.export")).toBe(false);
+    }
+    expect(can(admin, "guest.erase")).toBe(true);
+    expect(can(admin, "data.export")).toBe(true);
+  });
+});

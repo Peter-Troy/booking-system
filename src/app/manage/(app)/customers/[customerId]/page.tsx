@@ -8,13 +8,16 @@ import { EmptyState, PageHeader, Section } from "@/components/manage/page-header
 import { PageSkeleton } from "@/components/manage/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { prisma } from "@/lib/db";
 import { requireStaff } from "@/lib/dal/staff";
 import { formatMoney } from "@/lib/money";
+import { can } from "@/lib/permissions";
 import { getSettings } from "@/lib/settings";
-import { formatPeriod, STATUS_BADGE } from "@/lib/bookings/format";
+import { formatMoment, formatPeriod, STATUS_BADGE } from "@/lib/bookings/format";
 import { STATUS_LABELS } from "@/lib/bookings/status";
-import { setCustomerBlocked, updateCustomer } from "../actions";
+import { eraseCustomerAction, setCustomerBlocked, updateCustomer } from "../actions";
 import { CustomerForm } from "../customer-form";
 
 export const metadata: Metadata = { title: "Guest" };
@@ -38,7 +41,9 @@ async function CustomerDetail({ params }: Pick<Props, "params">) {
     getSettings(),
   ]);
   if (!customer) notFound();
-  const canBlock = staff.role !== "frontdesk";
+  const erased = Boolean(customer.erasedAt);
+  const canBlock = staff.role !== "frontdesk" && !erased;
+  const canErase = can(staff, "guest.erase") && !erased;
 
   return (
     <>
@@ -51,7 +56,11 @@ async function CustomerDetail({ params }: Pick<Props, "params">) {
             {customer.blocked && <Badge variant="destructive">Blocked</Badge>}
           </span>
         }
-        description={`${customer.phone}${customer.email ? ` · ${customer.email}` : ""}`}
+        description={
+          erased
+            ? `Personal details removed on request, ${formatMoment(customer.erasedAt!, settings.timeZone, settings.locale)}.`
+            : `${customer.phone}${customer.email ? ` · ${customer.email}` : ""}`
+        }
       />
       <div className="grid gap-6">
         <Section title="Bookings">
@@ -75,12 +84,14 @@ async function CustomerDetail({ params }: Pick<Props, "params">) {
             </ul>
           )}
         </Section>
-        <Section title="Details">
-          <CustomerForm
-            action={updateCustomer}
-            customer={{ id: customer.id, name: customer.name, phone: customer.phone, email: customer.email, notes: customer.notes }}
-          />
-        </Section>
+        {!erased && (
+          <Section title="Details">
+            <CustomerForm
+              action={updateCustomer}
+              customer={{ id: customer.id, name: customer.name, phone: customer.phone, email: customer.email, notes: customer.notes }}
+            />
+          </Section>
+        )}
         {canBlock && (
           <Section
             title={customer.blocked ? "Unblock guest" : "Block guest"}
@@ -96,6 +107,22 @@ async function CustomerDetail({ params }: Pick<Props, "params">) {
                   Block guest
                 </ConfirmSubmit>
               )}
+            </ActionForm>
+          </Section>
+        )}
+        {canErase && (
+          <Section
+            title="Remove personal details"
+            description="When a guest asks to be forgotten. Their name, phone, email, notes and online account are deleted, also from the change log. Bookings and payments stay (without the name) so your reports remain correct. This can't be undone."
+          >
+            <ActionForm action={eraseCustomerAction} hidden={{ customerId: customer.id }} className="flex flex-wrap items-end gap-2">
+              <div className="grid gap-1.5">
+                <Label htmlFor="erase-confirm">Type REMOVE to confirm</Label>
+                <Input id="erase-confirm" name="confirm" autoComplete="off" className="w-48" />
+              </div>
+              <ConfirmSubmit confirmText={`Permanently remove ${customer.name}'s personal details?`} size="default">
+                Remove personal details
+              </ConfirmSubmit>
             </ActionForm>
           </Section>
         )}

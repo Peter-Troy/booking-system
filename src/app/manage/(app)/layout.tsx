@@ -19,9 +19,11 @@ function navItemsFor(role: StaffRole): NavItem[] {
     { href: "/manage/customers", label: "Guests", icon: "guests" },
     { href: "/manage/properties", label: "Properties", icon: "properties" },
   ];
+  if (role !== "frontdesk") items.push({ href: "/manage/reports", label: "Reports", icon: "reports" });
   if (role === "admin") {
     items.push(
       { href: "/manage/staff", label: "Staff", icon: "staff" },
+      { href: "/manage/activity", label: "Change log", icon: "activity" },
       { href: "/manage/settings", label: "Settings", icon: "settings" },
     );
   }
