@@ -1,0 +1,6 @@
+# Store text files with Linux line endings (the live server runs Linux).
+* text=auto eol=lf
+*.ico binary
+*.png binary
+*.jpg binary
+*.webp binary

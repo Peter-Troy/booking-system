@@ -1,0 +1,348 @@
+// Database structure for the booking system.
+// Money is stored as BigInt in the currency's smallest unit (e.g. cents),
+// so large currencies never overflow and there are no rounding errors.
+// Times of day are stored as minutes after midnight (e.g. 14:00 = 840).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────────────────────
+// Business settings (one row per copy of the app)
+// ─────────────────────────────────────────────────────────────
+
+model Setting {
+  id               Int       @id @default(1)
+  businessName     String    @default("My Properties")
+  tagline          String?
+  logoKey          String?
+  primaryColor     String    @default("#0f766e")
+  contactEmail     String?
+  contactPhone     String?
+  address          String?
+  websiteUrl       String?
+  facebookUrl      String?
+  instagramUrl     String?
+  currency         String    @default("USD")
+  locale           String    @default("en-US")
+  timeZone         String    @default("UTC")
+  /// Nights that use the weekend rate, by check-in weekday (0 = Sunday … 6 = Saturday).
+  weekendNights    Int[]     @default([5, 6])
+  /// Days that use the weekend rate for by-day and by-hour units.
+  weekendDays      Int[]     @default([0, 6])
+  holdHours        Int       @default(24)
+  cancelCutoffHours Int      @default(48)
+  maxOpenRequests  Int       @default(2)
+  setupCompletedAt DateTime?
+  updatedAt        DateTime  @updatedAt
+}
+
+// ─────────────────────────────────────────────────────────────
+// Properties and what can be booked
+// ─────────────────────────────────────────────────────────────
+
+enum PropertyType {
+  RESORT
+  EVENT_PLACE
+  VILLA
+  OTHER
+}
+
+enum BookingMode {
+  NIGHT
+  DAY
+  HOUR
+}
+
+model Property {
+  id                 String       @id @default(cuid())
+  name               String
+  slug               String       @unique
+  type               PropertyType @default(RESORT)
+  description        String?
+  address            String?
+  mapUrl             String?
+  contactPhone       String?
+  contactEmail       String?
+  checkInMinutes     Int          @default(840)
+  checkOutMinutes    Int          @default(720)
+  amenities          String[]
+  houseRules         String?
+  cancellationPolicy String?
+  isPublished        Boolean      @default(false)
+  sortOrder          Int          @default(0)
+  archivedAt         DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  unitTypes   UnitType[]
+  photos      Photo[]
+  staffAccess StaffPropertyAccess[]
+  fees        Fee[]
+  addOns      AddOn[]
+}
+
+model UnitType {
+  id                 String      @id @default(cuid())
+  propertyId         String
+  name               String
+  /// What one unit is called on screen, e.g. "Room", "Cottage", "Hall".
+  label              String      @default("Room")
+  bookingMode        BookingMode @default(NIGHT)
+  description        String?
+  baseCapacity       Int         @default(2)
+  maxCapacity        Int         @default(2)
+  /// Price per night / day / hour, in the smallest currency unit.
+  baseRate           BigInt      @default(0)
+  /// Weekend price. Empty means the base rate is used.
+  weekendRate        BigInt?
+  /// Charged per guest above baseCapacity, per night / day / hour.
+  extraPersonFee     BigInt      @default(0)
+  // Booking rules
+  minDuration        Int         @default(1)
+  maxDuration        Int?
+  /// Opening time for by-day and by-hour units (minutes after midnight).
+  openMinutes        Int?
+  /// Closing time; a value at or before openMinutes means it closes the next day.
+  closeMinutes       Int?
+  bufferMinutes      Int         @default(0)
+  advanceNoticeHours Int         @default(0)
+  bookingWindowDays  Int         @default(365)
+  isActive           Boolean     @default(true)
+  sortOrder          Int         @default(0)
+  archivedAt         DateTime?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  property      Property       @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  units         Unit[]
+  seasonalRates SeasonalRate[]
+  photos        Photo[]
+
+  @@index([propertyId])
+}
+
+/// A special price for a date range (holidays, peak season).
+model SeasonalRate {
+  id          String   @id @default(cuid())
+  unitTypeId  String
+  name        String
+  startDate   DateTime @db.Date
+  /// Last date the price applies (inclusive).
+  endDate     DateTime @db.Date
+  rate        BigInt
+  weekendRate BigInt?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  unitType UnitType @relation(fields: [unitTypeId], references: [id], onDelete: Cascade)
+
+  @@index([unitTypeId, startDate])
+}
+
+model Unit {
+  id         String    @id @default(cuid())
+  unitTypeId String
+  name       String
+  notes      String?
+  isActive   Boolean   @default(true)
+  sortOrder  Int       @default(0)
+  archivedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  unitType UnitType @relation(fields: [unitTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([unitTypeId, name])
+}
+
+enum FeeType {
+  PERCENT
+  FIXED
+}
+
+/// Tax or service charge. propertyId empty = applies to every property.
+model Fee {
+  id         String   @id @default(cuid())
+  propertyId String?
+  name       String
+  type       FeeType  @default(PERCENT)
+  /// PERCENT: basis points (1200 = 12%). FIXED: smallest currency unit per booking.
+  amount     BigInt
+  /// True when prices already include this fee (shown as "includes").
+  inclusive  Boolean  @default(false)
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  property Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+enum AddOnPricing {
+  PER_BOOKING
+  PER_DURATION
+  PER_GUEST
+}
+
+/// Extras such as an extra bed, catering, or a sound system.
+model AddOn {
+  id          String       @id @default(cuid())
+  propertyId  String?
+  name        String
+  description String?
+  price       BigInt
+  pricing     AddOnPricing @default(PER_BOOKING)
+  isActive    Boolean      @default(true)
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  property Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model Photo {
+  id         String   @id @default(cuid())
+  /// Storage key of the image file.
+  key        String   @unique
+  propertyId String?
+  unitTypeId String?
+  caption    String?
+  width      Int
+  height     Int
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  property Property? @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unitType UnitType? @relation(fields: [unitTypeId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+  @@index([unitTypeId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Staff logins (managed by Better Auth) and access
+// ─────────────────────────────────────────────────────────────
+
+model StaffUser {
+  id               String    @id
+  name             String
+  email            String    @unique
+  emailVerified    Boolean   @default(false)
+  image            String?
+  /// admin | manager | frontdesk
+  role             String?   @default("frontdesk")
+  banned           Boolean?  @default(false)
+  banReason        String?
+  banExpires       DateTime?
+  twoFactorEnabled Boolean?  @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  sessions       StaffSession[]
+  accounts       StaffAccount[]
+  twoFactors     StaffTwoFactor[]
+  propertyAccess StaffPropertyAccess[]
+}
+
+model StaffSession {
+  id             String   @id
+  expiresAt      DateTime
+  token          String   @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  ipAddress      String?
+  userAgent      String?
+  userId         String
+  impersonatedBy String?
+
+  user StaffUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model StaffAccount {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user StaffUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model StaffVerification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model StaffTwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  user StaffUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
+  @@index([userId])
+}
+
+/// Which properties a manager or front-desk user can work with.
+model StaffPropertyAccess {
+  staffUserId String
+  propertyId  String
+  createdAt   DateTime @default(now())
+
+  staffUser StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+  property  Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@id([staffUserId, propertyId])
+  @@index([propertyId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Change log: who changed what, and when
+// ─────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  /// Name at the time of the change, kept even if the user is removed.
+  actorName  String?
+  action     String
+  entityType String
+  entityId   String?
+  summary    String?
+  before     Json?
+  after      Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
