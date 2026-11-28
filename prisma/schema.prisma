@@ -38,6 +38,8 @@ model Setting {
   holdHours         Int       @default(24)
   cancelCutoffHours Int       @default(48)
   maxOpenRequests   Int       @default(2)
+  /// Guests can send booking requests on the public website. Off until the owner is ready (go-live 2).
+  onlineRequests    Boolean   @default(false)
   setupCompletedAt  DateTime?
   updatedAt         DateTime  @updatedAt
 }
@@ -425,6 +427,12 @@ model Booking {
   completedAt     DateTime?
   cancelledAt     DateTime?
   cancelReason    String?
+  /// The last status the guest was emailed about (emails are retried until this matches).
+  guestNotifiedStatus BookingStatus?
+  /// When staff were emailed about this online request.
+  staffNotifiedAt DateTime?
+  /// When staff were reminded that the hold is about to run out.
+  holdReminderSentAt DateTime?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
@@ -435,6 +443,7 @@ model Booking {
   payments Payment[]
 
   @@index([propertyId, status])
+  @@index([status, source])
   @@index([customerId])
   @@index([createdAt])
 }
@@ -511,4 +520,69 @@ model Payment {
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
 
   @@index([bookingId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Optional guest accounts (managed by a second Better Auth instance)
+// A guest sees bookings made with their verified email address.
+// ─────────────────────────────────────────────────────────────
+
+model GuestUser {
+  id            String   @id
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false)
+  image         String?
+  phone         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions GuestSession[]
+  accounts GuestAccount[]
+}
+
+model GuestSession {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+
+  user GuestUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model GuestAccount {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user GuestUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model GuestVerification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
 }

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { ShieldAlertIcon } from "lucide-react";
 import { MobileNav, NavLinks, type NavItem } from "@/components/manage/nav";
 import { UserMenu } from "@/components/manage/user-menu";
+import { RequestAlerts } from "@/components/manage/request-alerts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireStaff } from "@/lib/dal/staff";
 import { ROLE_LABELS, type StaffRole } from "@/lib/permissions";
@@ -12,6 +13,7 @@ import { getSettings } from "@/lib/settings";
 function navItemsFor(role: StaffRole): NavItem[] {
   const items: NavItem[] = [
     { href: "/manage", label: "Dashboard", icon: "dashboard" },
+    { href: "/manage/requests", label: "Requests", icon: "requests" },
     { href: "/manage/calendar", label: "Calendar", icon: "calendar" },
     { href: "/manage/bookings", label: "Bookings", icon: "bookings" },
     { href: "/manage/customers", label: "Guests", icon: "guests" },
@@ -50,6 +52,7 @@ async function TopBar() {
     <>
       <MobileNav items={navItemsFor(staff.role)} businessName={settings.businessName} />
       <div className="flex-1" />
+      <RequestAlerts />
       <UserMenu name={staff.name} email={staff.email} roleLabel={ROLE_LABELS[staff.role]} />
     </>
   );

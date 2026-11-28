@@ -3,11 +3,11 @@
 Bookings for resorts, event places, and other properties. One codebase, two apps:
 
 - **Owner app** at `/manage`: staff manage properties, prices, rules, photos, staff accounts and settings.
-- **Customer website** at `/`: a placeholder for now (online booking requests come in build step 4).
+- **Customer website** at `/`: guests browse published properties, check availability and send booking requests; staff confirm them.
 
 Each business that buys the system gets its own separate copy, with its own name, logo, data and database.
 
-## What's built so far (steps 1–3 of 6)
+## What's built so far (steps 1–4 of 6)
 
 | Area | What works |
 |---|---|
@@ -25,6 +25,12 @@ Each business that buys the system gets its own separate copy, with its own name
 | Today | Dashboard shows today's arrivals, departures, events, and pencil bookings ending soon |
 | Offline backup | Printable 7-day list per property, and a morning email with the same list |
 | Going live | Docker image, first-time setup page, timed jobs, step-by-step guide in [docs/DEPLOY.md](docs/DEPLOY.md) |
+| Customer website | Home page with published properties, property pages (photos, amenities, rules, map), availability search by night / day / hour, price breakdown with taxes |
+| Online requests | Guest sends a request → a free unit is held automatically until the hold time runs out; limit on open requests per phone/email; blocked senders refused; "I'm not a robot" check (Turnstile, when keys are set); switch in Settings to turn requests on |
+| Requests inbox | Staff see waiting requests, get an email and a pop-up with a chime; confirm, decline, extend the hold, or decline & block the sender; reminder email 2 hours before a hold runs out |
+| Guest emails | Request received, confirmed, declined, cancelled, expired; failed emails are retried by the timed job |
+| Guest self-service | Private link shows the booking; guests can cancel online until the cut-off |
+| Guest accounts (optional) | Sign up with email confirmation, sign in, forgot password; "My bookings" shows every booking made with that email |
 | Change log | Every change records who made it and when (the screen to view it comes in step 5) |
 
 ## Setting it up on your computer
@@ -82,11 +88,15 @@ prisma/schema.prisma         database tables
 prisma/migrations/           database changes, in order
 prisma/seed.ts               demo data
 scripts/create-admin.ts      create the first admin for a new copy
+src/app/(site)/              customer website: home, /p/[slug] property pages, request form, /b/[token] guest page, /account
 src/app/manage/              owner app pages and their save actions (actions.ts)
 src/app/api/                 login endpoints and photo files
 src/components/manage/       shared owner-app screen pieces
 src/lib/                     business logic: permissions, money, times, settings, storage
-src/lib/dal/                 data access: every read checks who is signed in
+src/lib/dal/                 data access: every read checks who is signed in (public.ts only returns published things)
+src/lib/bookings/online.ts   online requests, guest cancelling, extending holds, blocking senders
+src/lib/notify.ts            guest and staff emails
+src/lib/guest-auth.ts        optional guest accounts (separate from staff logins)
 src/lib/validation/          form rules (required fields, valid prices, opening hours…)
 ```
 

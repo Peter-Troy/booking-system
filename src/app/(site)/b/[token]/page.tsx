@@ -8,6 +8,9 @@ import { getSettings } from "@/lib/settings";
 import { formatMoment, formatPeriod } from "@/lib/bookings/format";
 import { STATUS_LABELS } from "@/lib/bookings/status";
 import { PrintButton } from "./print-button";
+import { cancelBookingAction } from "./actions";
+import { CancelBooking } from "./cancel-button";
+import { cancelDeadline } from "@/lib/bookings/online";
 
 export const metadata: Metadata = {
   title: "Your booking",
@@ -27,9 +30,10 @@ const GUEST_STATUS_TEXT: Record<string, string> = {
   EXPIRED: "Expired — the dates were not confirmed in time",
 };
 
-async function GuestBooking({ params }: Pick<Props, "params">) {
+async function GuestBooking({ params, searchParams }: Props) {
   await connection();
   const { token } = await params;
+  const { sent } = await searchParams;
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) notFound();
 
   const [booking, settings] = await Promise.all([
@@ -52,9 +56,21 @@ async function GuestBooking({ params }: Pick<Props, "params">) {
   const depositDue = booking.depositRequired > paid ? booking.depositRequired - paid : 0n;
   const phone = booking.property.contactPhone ?? settings.contactPhone;
   const email = booking.property.contactEmail ?? settings.contactEmail;
+  const firstStart = booking.items[0]?.startAt;
+  const deadline = firstStart ? cancelDeadline(firstStart, settings.cancelCutoffHours) : null;
+  const canCancel = (booking.status === "PENDING" || booking.status === "CONFIRMED") && deadline !== null && deadline > new Date();
 
   return (
     <article className="grid gap-6">
+      {sent === "1" && booking.status === "PENDING" && (
+        <div role="status" className="rounded-xl border border-emerald-300/60 bg-emerald-50 p-4 text-sm text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <p className="font-semibold">Request sent. Thank you!</p>
+          <p>
+            We&apos;re holding the dates while we check. We&apos;ve emailed you this page&apos;s link; keep it to see your booking
+            any time.
+          </p>
+        </div>
+      )}
       <header className="grid gap-1">
         <p className="text-sm text-muted-foreground">{settings.businessName}</p>
         <h1 className="text-2xl font-semibold">Booking {booking.ref}</h1>
@@ -114,16 +130,19 @@ async function GuestBooking({ params }: Pick<Props, "params">) {
           Questions or changes? Contact us: {[phone, email].filter(Boolean).join(" · ")}. Please mention code {booking.ref}.
         </p>
       )}
+      {canCancel && deadline && (
+        <CancelBooking token={token} deadline={formatMoment(deadline, settings.timeZone, settings.locale)} action={cancelBookingAction} />
+      )}
       <PrintButton />
     </article>
   );
 }
 
-export default function GuestBookingPage({ params }: Props) {
+export default function GuestBookingPage({ params, searchParams }: Props) {
   return (
     <main className="mx-auto w-full max-w-xl p-4 sm:p-8">
       <Suspense fallback={<p className="text-sm text-muted-foreground">Loading your booking…</p>}>
-        <GuestBooking params={params} />
+        <GuestBooking params={params} searchParams={searchParams} />
       </Suspense>
     </main>
   );

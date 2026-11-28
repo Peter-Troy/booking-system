@@ -130,13 +130,14 @@ async function SettingsContent() {
         />
       </Section>
 
-      <Section title="Online booking requests" description="Used when the booking website goes live.">
+      <Section title="Online booking requests" description="How the booking website handles requests from guests.">
         <OnlineBookingForm
           action={updateOnlineBookingSettings}
           initial={{
             holdHours: settings.holdHours,
             cancelCutoffHours: settings.cancelCutoffHours,
             maxOpenRequests: settings.maxOpenRequests,
+            onlineRequests: settings.onlineRequests,
           }}
         />
       </Section>

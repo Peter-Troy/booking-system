@@ -7,7 +7,7 @@ import { getDayLists } from "@/lib/dal/operations";
 import { requirePermission, requireStaff, visiblePropertiesWhere } from "@/lib/dal/staff";
 import { getSettings } from "@/lib/settings";
 import { isLocalDate, todayLocal } from "@/lib/bookings/time";
-import { PrintButton } from "@/app/b/[token]/print-button";
+import { PrintButton } from "@/app/(site)/b/[token]/print-button";
 
 export const metadata: Metadata = { title: "Print week" };
 

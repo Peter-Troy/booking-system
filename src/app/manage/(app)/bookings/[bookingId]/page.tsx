@@ -19,8 +19,18 @@ import { freeUnitsForMove } from "@/lib/bookings/service";
 import { HOLDS_CALENDAR, nextStatuses, STATUS_ACTION_LABELS, STATUS_LABELS } from "@/lib/bookings/status";
 import { todayLocal } from "@/lib/bookings/time";
 import { PAYMENT_METHOD_LABELS, SOURCE_LABELS } from "@/lib/validation/booking";
-import { changeStatusAction, moveItemAction, recordPaymentAction, voidPaymentAction, waiveDepositAction } from "../actions";
-import { GuestLink, MoveUnitForm, PaymentForm, StatusActions, VoidPaymentButton } from "./booking-controls";
+import {
+  changeStatusAction,
+  declineAndBlockAction,
+  extendHoldAction,
+  moveItemAction,
+  recordPaymentAction,
+  voidPaymentAction,
+  waiveDepositAction,
+} from "../actions";
+import { GuestLink, HoldTools, MoveUnitForm, PaymentForm, StatusActions, VoidPaymentButton } from "./booking-controls";
+import { instantToLocal } from "@/lib/bookings/time";
+import { timeToInput } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Booking" };
 
@@ -96,10 +106,27 @@ async function BookingDetail({ params, searchParams }: Pick<Props, "params" | "s
         {booking.status === "PENDING" && booking.holdExpiresAt && (
           <div className="flex items-start gap-2 rounded-xl border border-amber-300/60 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
             <ClockIcon className="mt-0.5 size-4 shrink-0" />
-            <p>
-              Pencil booking: the dates are held until <strong>{formatMoment(booking.holdExpiresAt, settings.timeZone, settings.locale)}</strong>.
-              Confirm it before then, or the dates open up again.
-            </p>
+            <div className="grid flex-1 gap-3">
+              <p>
+                {booking.source === "ONLINE" ? "Online request" : "Pencil booking"}: the dates are held until{" "}
+                <strong>{formatMoment(booking.holdExpiresAt, settings.timeZone, settings.locale)}</strong>. Confirm it before then,
+                or the dates open up again{booking.source === "ONLINE" ? " and the guest is told by email" : ""}.
+              </p>
+              <HoldTools
+                bookingId={booking.id}
+                online={booking.source === "ONLINE"}
+                defaultDate={instantToLocal(booking.holdExpiresAt, settings.timeZone).date}
+                defaultTime={timeToInput(instantToLocal(booking.holdExpiresAt, settings.timeZone).minutes)}
+                extendAction={extendHoldAction}
+                blockAction={declineAndBlockAction}
+              />
+            </div>
+          </div>
+        )}
+        {booking.customer.blocked && (
+          <div className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+            <AlertTriangleIcon className="size-4 shrink-0" />
+            This guest is blocked from sending online requests.
           </div>
         )}
         {depositDue > 0n && holds && (

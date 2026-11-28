@@ -203,3 +203,56 @@ export function GuestLink({ url }: { url: string }) {
     </div>
   );
 }
+
+/** For pending bookings: give more time, or (for online requests) decline and block a fake sender. */
+export function HoldTools({
+  bookingId,
+  online,
+  defaultDate,
+  defaultTime,
+  extendAction,
+  blockAction,
+}: {
+  bookingId: string;
+  online: boolean;
+  defaultDate: string;
+  defaultTime: string;
+  extendAction: Action;
+  blockAction: Action;
+}) {
+  const [open, setOpen] = useState<"extend" | null>(null);
+  return (
+    <div className="grid gap-2">
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(open === "extend" ? null : "extend")}>
+          Extend hold
+        </Button>
+        {online && (
+          <ActionForm action={blockAction} hidden={{ bookingId, reason: "Blocked sender" }}>
+            <ConfirmSubmit
+              confirmText="Decline this request and block this phone number and email from sending more online requests?"
+              size="sm"
+            >
+              Decline &amp; block sender
+            </ConfirmSubmit>
+          </ActionForm>
+        )}
+      </div>
+      {open === "extend" && (
+        <ActionForm action={extendAction} hidden={{ bookingId }} className="flex flex-wrap items-end gap-2">
+          <label className="grid gap-1 text-xs">
+            Hold until
+            <Input type="date" name="holdDate" defaultValue={defaultDate} required className="h-8 w-40 bg-background" />
+          </label>
+          <label className="grid gap-1 text-xs">
+            Time
+            <Input type="time" name="holdTime" defaultValue={defaultTime} required className="h-8 w-28 bg-background" />
+          </label>
+          <SubmitButton size="sm" pendingText="Saving…">
+            Save new hold
+          </SubmitButton>
+        </ActionForm>
+      )}
+    </div>
+  );
+}

@@ -2,6 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
+import { after } from "next/server";
+import { notifyGuest, safely } from "@/lib/notify";
+import { declineAndBlock, extendHold } from "@/lib/bookings/online";
+import { isLocalDate } from "@/lib/bookings/time";
+import { parseTimeOfDay } from "@/lib/time";
 import { prisma } from "@/lib/db";
 import { staffWithPermission, getCurrentStaff, type CurrentStaff } from "@/lib/dal/staff";
 import { errorState, formValues, successState, validationErrorState, type FormState } from "@/lib/form";
@@ -196,6 +201,8 @@ export async function createBookingAction(_prev: FormState, formData: FormData):
 
   const result = await createBooking(prisma, form.settings, form.input, staff);
   if (!result.ok) return errorState(result.error, form.values);
+  const bookingId = result.booking.id;
+  after(() => safely(() => notifyGuest(bookingId), "guest email"));
   redirect(`/manage/bookings/${result.booking.id}?created=1`);
 }
 
@@ -223,8 +230,40 @@ export async function changeStatusAction(_prev: FormState, formData: FormData): 
     locale: settings.locale,
   });
   if (!result.ok) return errorState(result.error);
+  after(() => safely(() => notifyGuest(bookingId), "guest email"));
   refresh();
   return successState("Booking updated.");
+}
+
+export async function extendHoldAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const bookingId = String(formData.get("bookingId") ?? "");
+  const staff = await staffForBooking(bookingId);
+  if (!staff) return errorState(NO_PERMISSION);
+  const settings = await getSettings();
+  const date = String(formData.get("holdDate") ?? "");
+  const minutes = parseTimeOfDay(String(formData.get("holdTime") ?? "") || "18:00");
+  if (!isLocalDate(date) || minutes === null) return errorState("Enter when the hold should end.");
+  const result = await extendHold(prisma, bookingId, localToInstant(date, minutes, settings.timeZone), staff);
+  if (!result.ok) return errorState(result.error);
+  refresh();
+  return successState("Hold extended.");
+}
+
+export async function declineAndBlockAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const bookingId = String(formData.get("bookingId") ?? "");
+  const staff = await staffForBooking(bookingId);
+  if (!staff) return errorState(NO_PERMISSION);
+  const settings = await getSettings();
+  const result = await declineAndBlock(prisma, bookingId, {
+    actor: staff,
+    reason: String(formData.get("reason") ?? "").trim(),
+    currency: settings.currency,
+    locale: settings.locale,
+  });
+  if (!result.ok) return errorState(result.error);
+  after(() => safely(() => notifyGuest(bookingId), "guest email"));
+  refresh();
+  return successState("Request declined and sender blocked.");
 }
 
 export async function recordPaymentAction(_prev: FormState, formData: FormData): Promise<FormState> {

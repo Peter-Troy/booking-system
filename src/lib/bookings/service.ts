@@ -117,13 +117,19 @@ export async function searchAvailability(
   request: RangeRequest,
   guests: number,
   now = new Date(),
+  options: { online?: boolean; unitTypeId?: string } = {},
 ): Promise<SearchResult[]> {
   const types = await db.unitType.findMany({
     where: {
       bookingMode: request.mode,
       isActive: true,
       archivedAt: null,
-      property: { archivedAt: null, ...(propertyIds === "all" ? {} : { id: { in: propertyIds } }) },
+      ...(options.unitTypeId ? { id: options.unitTypeId } : {}),
+      property: {
+        archivedAt: null,
+        ...(options.online ? { isPublished: true } : {}),
+        ...(propertyIds === "all" ? {} : { id: { in: propertyIds } }),
+      },
     },
     include: unitTypeInclude,
     orderBy: [{ property: { name: "asc" } }, { sortOrder: "asc" }, { name: "asc" }],
@@ -153,7 +159,7 @@ export async function searchAvailability(
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       select: { id: true, name: true },
     });
-    const problems = checkRules(rulesOf(type), request, range, guests, { online: false, now });
+    const problems = checkRules(rulesOf(type), request, range, guests, { online: Boolean(options.online), now });
     const extra = Math.max(0, guests - type.baseCapacity);
     const quote = quoteUnit(pricingOf(type), range.chargedDates, range.durationMinutes, extra, settings, format);
     results.push({ ...base, problems, freeUnits, quote });

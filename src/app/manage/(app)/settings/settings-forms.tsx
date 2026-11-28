@@ -207,11 +207,25 @@ export function OnlineBookingForm({
   initial,
 }: {
   action: Action;
-  initial: { holdHours: number; cancelCutoffHours: number; maxOpenRequests: number };
+  initial: { holdHours: number; cancelCutoffHours: number; maxOpenRequests: number; onlineRequests: boolean };
 }) {
   const [state, formAction] = useActionState(action, initialFormState);
   return (
     <form action={formAction} className="grid gap-4">
+      <label className="flex items-start gap-3 rounded-lg border p-3 text-sm">
+        <input
+          type="checkbox"
+          name="onlineRequests"
+          defaultChecked={state.values ? state.values.onlineRequests === "on" : initial.onlineRequests}
+          className="mt-0.5 size-4 accent-primary"
+        />
+        <span>
+          <span className="font-medium">Take booking requests on the website</span>
+          <span className="block text-muted-foreground">
+            When off, guests can still see your properties and prices, and are asked to call or message you to book.
+          </span>
+        </span>
+      </label>
       <div className="grid gap-4 sm:grid-cols-3">
         <TextField
           label="Hold requests for (hours)"

@@ -25,6 +25,7 @@ async function main() {
       currency: "USD",
       locale: "en-US",
       timeZone: "Asia/Manila",
+      onlineRequests: true,
     },
     update: {},
   });
@@ -34,6 +35,7 @@ async function main() {
       name: "Demo Beach Resort",
       slug: "demo-beach-resort",
       type: "RESORT",
+      isPublished: true,
       description: "A quiet beachfront resort with rooms and family cottages.",
       address: "1 Shoreline Road",
       amenities: ["Pool", "Wi-Fi", "Parking", "Restaurant"],
@@ -99,6 +101,7 @@ async function main() {
       name: "Demo Garden Events",
       slug: "demo-garden-events",
       type: "EVENT_PLACE",
+      isPublished: true,
       description: "A function hall and garden for weddings, birthdays and seminars.",
       address: "22 Garden Avenue",
       amenities: ["Air-conditioned hall", "Parking", "Sound system"],

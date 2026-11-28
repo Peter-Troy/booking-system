@@ -10,6 +10,7 @@ import { requireStaff, visiblePropertiesWhere } from "@/lib/dal/staff";
 import { getSettings } from "@/lib/settings";
 import { DayTables } from "@/components/manage/day-tables";
 import { getAttention, getDayLists } from "@/lib/dal/operations";
+import { waitingRequestSummary } from "@/lib/dal/requests";
 import { formatMoment } from "@/lib/bookings/format";
 import { todayLocal } from "@/lib/bookings/time";
 
@@ -58,9 +59,10 @@ async function DashboardContent() {
   ]);
 
   const scopeIds = staff.role === "admin" ? "all" : staff.propertyIds;
-  const [[todayList], attention] = await Promise.all([
+  const [[todayList], attention, requests] = await Promise.all([
     getDayLists(scopeIds, todayLocal(settings.timeZone), 1, settings.timeZone),
     getAttention(scopeIds),
+    waitingRequestSummary(staff),
   ]);
   const f = { timeZone: settings.timeZone, locale: settings.locale, currency: settings.currency };
 
@@ -79,7 +81,7 @@ async function DashboardContent() {
       </Section>
 
       {attention.expiringHolds.length > 0 && (
-        <Section title="Pencil bookings ending soon" description="Confirm these, or the dates open up again.">
+        <Section title="Holds ending soon" description="Pencil bookings and online requests. Confirm these, or the dates open up again.">
           <ul className="divide-y rounded-lg border text-sm">
             {attention.expiringHolds.map((b) => (
               <li key={b.id} className="flex flex-wrap justify-between gap-2 p-2">
@@ -130,9 +132,10 @@ async function DashboardContent() {
           </Link>
         }
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Stat label="Online requests waiting" value={requests.count} href="/manage/requests" />
           <Stat label="Upcoming confirmed bookings" value={upcoming} href="/manage/bookings" />
-          <Stat label="Pencil bookings waiting" value={pencil} href="/manage/bookings?status=PENDING&view=all" />
+          <Stat label="All pending bookings" value={pencil} href="/manage/bookings?status=PENDING&view=all" />
         </div>
       </Section>
     </div>

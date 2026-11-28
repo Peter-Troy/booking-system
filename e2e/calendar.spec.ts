@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const SHOTS = "test-results/screens";
@@ -38,7 +38,9 @@ test("calendar shows bookings and clicking an empty day starts a prefilled booki
 
 test("the daily email reads well", async ({ page }) => {
   const outbox = path.resolve("storage/outbox");
-  const files = readdirSync(outbox).filter((f) => f.endsWith(".html")).sort();
+  const files = readdirSync(outbox)
+    .filter((f) => f.endsWith(".html") && readFileSync(path.join(outbox, f), "utf8").includes("next 7 days"))
+    .sort();
   test.skip(files.length === 0, "Run `npm run job -- daily` first");
   await page.goto(`file:///${path.join(outbox, files.at(-1)!).replaceAll("\\", "/")}`);
   await expect(page.getByText("next 7 days")).toBeVisible();

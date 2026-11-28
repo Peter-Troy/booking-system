@@ -141,3 +141,13 @@ export const customerSchema = z.object({
     .pipe(z.email("Enter a valid email address.").nullable()),
   notes: optionalText(2000),
 });
+
+/** What a guest fills in to send a booking request from the website. */
+export const onlineRequestSchema = z.object({
+  customerName: requiredText("Your name", 120),
+  customerPhone: requiredText("Phone number", 50).refine((v) => v.replace(/\D/g, "").length >= 7, "Enter a phone number we can call."),
+  customerEmail: z.string({ error: "Email is required." }).trim().toLowerCase().pipe(z.email("Enter a valid email address.")),
+  eventType: optionalText(80),
+  notes: optionalText(1000),
+  agree: z.literal("on", { error: "Please confirm you've read the house rules and cancellation policy." }),
+});

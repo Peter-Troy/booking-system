@@ -26,6 +26,7 @@ export const DEFAULT_SETTINGS: Setting = {
   holdHours: 24,
   cancelCutoffHours: 48,
   maxOpenRequests: 2,
+  onlineRequests: false,
   setupCompletedAt: null,
   updatedAt: new Date(0),
 };
@@ -46,4 +47,9 @@ async function readSettings(): Promise<Setting> {
   cacheLife("days");
   const row = await prisma.setting.findUnique({ where: { id: 1 } });
   return row ?? DEFAULT_SETTINGS;
+}
+
+/** Settings read straight from the database, for background work (emails sent after a response, timed jobs). */
+export async function getSettingsNow(): Promise<Setting> {
+  return (await prisma.setting.findUnique({ where: { id: 1 } })) ?? DEFAULT_SETTINGS;
 }

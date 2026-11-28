@@ -46,7 +46,8 @@ In Coolify: **Project → New resource → PostgreSQL 17**.
 | `BETTER_AUTH_SECRET` | a long random value, made with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `CRON_SECRET` | another long random value |
 | `SETUP_TOKEN` | a one-time code for step 6 (16+ characters) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | from your email service (leave empty to start) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | from your email service (leave empty to start; **needed before the website takes requests**) |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | free "I'm not a robot" check from Cloudflare (needed before the website takes requests) |
 
 Click **Deploy**. On every start, the app applies any new database changes by itself.
 
@@ -64,7 +65,7 @@ In Coolify, open the app → **Scheduled tasks** and add:
 
 | Name | Command | Schedule |
 |---|---|---|
-| Release expired holds | `node job.mjs frequent` | `*/5 * * * *` (every 5 minutes) |
+| Release expired holds, send reminders and retry emails | `node job.mjs frequent` | `*/5 * * * *` (every 5 minutes) |
 | Morning summary email | `node job.mjs daily` | `0 6 * * *` (6:00 server time; adjust to your mornings) |
 
 Holds are also released whenever someone books, so nothing breaks if a job runs late.
@@ -88,6 +89,17 @@ In Coolify, restore the latest backup into a **new, separate** database, and che
 - [ ] Train staff on: new booking, calendar, payments, cancelling
 - [ ] For the first week, keep the paper book too, and print the week each morning (**Calendar → Print week**)
 - [ ] Backups running, restore tested, down alerts set up
+
+## Go-live 2: opening the website to guests
+
+Do this after the owner app has run smoothly for a while.
+
+- [ ] Email service (SMTP) set up and tested: guests get their links by email
+- [ ] Turnstile keys added (Cloudflare dashboard → Turnstile → add your domain)
+- [ ] Each property: description, photos, amenities, house rules, cancellation policy, then **Show on website**
+- [ ] Settings → Online booking: hold time, cancellation cut-off, open requests per guest, then switch on **Take booking requests on the website**
+- [ ] Send yourself a test request from your phone; confirm it in the owner app; check both emails arrive
+- [ ] Staff know to keep the owner app open (for the pop-up) and to answer requests before holds run out
 
 ## Updating
 

@@ -50,6 +50,10 @@ export const onlineBookingSchema = z.object({
   holdHours: wholeNumber("Hold time", 1, 168),
   cancelCutoffHours: wholeNumber("Cancellation cut-off", 0, 720),
   maxOpenRequests: wholeNumber("Open requests per guest", 1, 10),
+  onlineRequests: z
+    .string()
+    .optional()
+    .transform((v) => v === "on"),
 });
 
 export const FEE_TYPES = ["PERCENT", "FIXED"] as const;

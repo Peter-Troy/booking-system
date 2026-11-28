@@ -6,11 +6,19 @@ import { formatMoney } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 import { releaseExpiredHolds } from "@/lib/bookings/service";
 import { todayLocal } from "@/lib/bookings/time";
+import { remindStaffOfHolds, retryNotifications } from "@/lib/notify";
 
-/** Every few minutes: pending bookings whose hold ran out stop holding their dates. */
+/**
+ * Every few minutes:
+ * - pending bookings whose hold ran out stop holding their dates,
+ * - staff are reminded about requests that are about to expire,
+ * - guest and staff emails that haven't gone out yet are sent (e.g. "your request expired").
+ */
 export async function runFrequentJobs(now = new Date()) {
   const expired = await prisma.$transaction((tx) => releaseExpiredHolds(tx, now));
-  return { expiredHolds: expired.length };
+  const reminders = await remindStaffOfHolds(now);
+  const emails = await retryNotifications(now);
+  return { expiredHolds: expired.length, holdReminders: reminders, guestEmails: emails.guest, staffAlerts: emails.staff };
 }
 
 type Fmt = { timeZone: string; locale: string; currency: string };
