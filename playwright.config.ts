@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
 
 // Browser tests: npm run test:e2e (starts the app if it isn't running).

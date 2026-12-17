@@ -96,7 +96,7 @@ export function SignUpForm() {
     const email = String(form.get("email") ?? "").trim();
     setError(null);
     startTransition(async () => {
-      const { error } = await guestAuthClient.signUp.email({
+      const { data, error } = await guestAuthClient.signUp.email({
         name: String(form.get("name") ?? "").trim(),
         email,
         password: String(form.get("password") ?? ""),
@@ -105,6 +105,11 @@ export function SignUpForm() {
       });
       if (error) {
         setError(errorText(error));
+        return;
+      }
+      if (data?.token) {
+        // Already signed in: confirming the email is switched off (only possible on a PC).
+        window.location.href = safeNext(undefined);
         return;
       }
       setDone(email);

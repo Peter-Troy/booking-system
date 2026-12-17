@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { prisma } from "@/lib/db";
+import { needsEmailConfirmation } from "@/lib/email-confirmation";
 import { escapeHtml, sendMail } from "@/lib/mail";
 import { emailLayout } from "@/lib/notify";
 import { getSettingsNow } from "@/lib/settings";
@@ -44,14 +45,14 @@ export const guestAuth = betterAuth({
     enabled: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
-    requireEmailVerification: true,
+    requireEmailVerification: needsEmailConfirmation(),
     revokeSessionsOnPasswordReset: true,
     async sendResetPassword({ user, url }) {
       await sendAccountEmail(user.email, "Reset your password", "Reset your password", `Hello ${user.name}, use the button below to choose a new password. The link works for 1 hour.`, url, "Choose a new password");
     },
   },
   emailVerification: {
-    sendOnSignUp: true,
+    sendOnSignUp: needsEmailConfirmation(),
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
     expiresIn: 60 * 60 * 24,

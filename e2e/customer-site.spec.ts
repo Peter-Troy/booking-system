@@ -82,7 +82,31 @@ function latestEmailTo(address: string): string {
   return readFileSync(path.join(folder, file), "utf8");
 }
 
+const skipsConfirmation = process.env.SKIP_EMAIL_CONFIRMATION === "true";
+
+test("with confirmation switched off, a guest is signed in right after signing up", async ({ page }) => {
+  test.skip(!skipsConfirmation, "Only with SKIP_EMAIL_CONFIRMATION=true");
+  const email = `quick-${Date.now().toString(36)}@example.com`;
+  await page.goto("/account/sign-up");
+  await page.getByLabel("Your name").fill("Quick Guest");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("guest-pass-123");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL("**/account");
+  await expect(page.getByText("Signed in as")).toBeVisible();
+  expect(() => latestEmailTo(email)).toThrow(/No email/);
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+  await page.goto("/account/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("guest-pass-123");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Signed in as")).toBeVisible();
+});
+
 test("a guest creates an account, confirms the email, and sees their bookings", async ({ page }) => {
+  test.skip(skipsConfirmation, "Only with confirmation switched on");
   const email = `acct-${Date.now().toString(36)}@example.com`;
   await page.goto("/account/sign-up");
   await page.getByLabel("Your name").fill("Account Guest");
