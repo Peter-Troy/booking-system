@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, UploadIcon } from "lucide-react";
 import { EmptyState, PageHeader } from "@/components/manage/page-header";
 import { PageSkeleton } from "@/components/manage/skeletons";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { prisma } from "@/lib/db";
 import { listBookings } from "@/lib/dal/bookings";
 import { requireStaff, visiblePropertiesWhere } from "@/lib/dal/staff";
 import { formatMoney } from "@/lib/money";
+import { can } from "@/lib/permissions";
 import { getSettings } from "@/lib/settings";
 import { formatPeriod, STATUS_BADGE } from "@/lib/bookings/format";
 import { BOOKING_STATUSES, STATUS_LABELS } from "@/lib/bookings/status";
@@ -122,17 +123,33 @@ async function BookingList({ searchParams }: Pick<Props, "searchParams">) {
   );
 }
 
+async function ImportLink() {
+  const staff = await requireStaff();
+  if (!can(staff, "data.import")) return null;
+  return (
+    <Link href="/manage/bookings/import" className={buttonVariants({ variant: "outline" })}>
+      <UploadIcon />
+      Import
+    </Link>
+  );
+}
+
 export default function BookingsPage({ searchParams }: Props) {
   return (
     <>
       <PageHeader
         title="Bookings"
-        description="Phone, walk-in and (later) online bookings at your properties."
+        description="Phone, walk-in and online bookings at your properties."
         actions={
-          <Link href="/manage/bookings/new" className={buttonVariants()}>
-            <PlusIcon />
-            New booking
-          </Link>
+          <>
+            <Suspense fallback={null}>
+              <ImportLink />
+            </Suspense>
+            <Link href="/manage/bookings/new" className={buttonVariants()}>
+              <PlusIcon />
+              New booking
+            </Link>
+          </>
         }
       />
       <Suspense fallback={<PageSkeleton />}>

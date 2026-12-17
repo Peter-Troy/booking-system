@@ -187,6 +187,11 @@ export type CreateBookingInput = {
   discountReason?: string | null;
   /** Staff may knowingly go outside the booking rules (recorded in the change log). */
   ignoreRules?: boolean;
+  /**
+   * The booking was made before this system was used: no deposit is asked and the guest isn't
+   * emailed about it. `agreedTotal` (if known) replaces today's price.
+   */
+  imported?: { agreedTotal: bigint | null };
 };
 
 export type PreparedBooking = {
@@ -211,6 +216,24 @@ export type PreparedBooking = {
     total: string;
   };
 };
+
+/** An imported booking keeps the price agreed back then, and its deposit was settled outside the system. */
+function withImportedTerms(p: PreparedBooking, agreedTotal: bigint | null): PreparedBooking {
+  const terms = { ...p, depositRequired: 0n, depositDueAt: null };
+  if (agreedTotal === null) return terms;
+  const total = agreedTotal.toString();
+  const count = BigInt(p.units.length);
+  return {
+    ...terms,
+    // Split over the units; the first one takes what doesn't divide evenly.
+    unitPrices: p.units.map((_, i) => agreedTotal / count + (i === 0 ? agreedTotal % count : 0n)),
+    subtotal: agreedTotal,
+    discount: 0n,
+    feesTotal: 0n,
+    total: agreedTotal,
+    breakdown: { lines: [{ label: "Agreed price (imported)", amount: total }], subtotal: total, discount: "0", fees: [], total },
+  };
+}
 
 /** Works out everything about a booking without saving it (also used for the price preview). */
 export async function prepareBooking(
@@ -399,7 +422,7 @@ export async function createBooking(
       await releaseExpiredHolds(tx, now, input.unitIds);
       const result = await prepareBooking(tx, settings, input, now);
       if (!result.ok) return result;
-      const p = result.prepared;
+      const p = input.imported ? withImportedTerms(result.prepared, input.imported.agreedTotal) : result.prepared;
 
       const customer = await resolveCustomer(tx, input.customer);
       if (!customer) return { ok: false, error: "Enter the guest's name and phone number." } as Fail;
@@ -431,6 +454,8 @@ export async function createBooking(
           createdById: actor?.id ?? null,
           createdByName: actor?.name ?? null,
           confirmedAt: input.status === "CONFIRMED" ? now : null,
+          // Counts as already told, so the timed job doesn't email guests about an import.
+          guestNotifiedStatus: input.imported ? input.status : null,
           items: {
             create: p.units.map((unit, i) => ({
               unitId: unit.id,

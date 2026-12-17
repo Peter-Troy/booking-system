@@ -85,7 +85,7 @@ In Coolify, restore the latest backup into a **new, separate** database, and che
 - [ ] Properties, rooms/cottages/spaces, prices, special prices, deposits, rules, photos
 - [ ] Staff accounts with the right roles and properties
 - [ ] 2-step login on for every admin
-- [ ] Enter your existing future bookings (from your notebook or spreadsheet)
+- [ ] Bring in your existing future bookings: **Bookings → Import** (download the template, fill it in, check the preview, import). Do this after prices and rooms are set up. Guests are not emailed
 - [ ] Train staff on: new booking, calendar, payments, cancelling
 - [ ] For the first week, keep the paper book too, and print the week each morning (**Calendar → Print week**)
 - [ ] Backups running, restore tested, down alerts set up

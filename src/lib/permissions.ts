@@ -37,6 +37,7 @@ export type Permission =
   | "booking.manage"
   | "payment.void"
   | "report.view"
+  | "data.import"
   | "guest.erase"
   | "data.export";
 
@@ -73,7 +74,8 @@ export function can(actor: Actor, permission: Permission, propertyId?: string): 
     case "payment.void":
       return actor.role === "manager" && hasPropertyAccess(actor, propertyId);
     case "report.view":
-      // Without a property id: may open reports at all (they only ever show assigned properties).
+    case "data.import":
+      // Without a property id: may open the page at all (it only ever covers assigned properties).
       return actor.role === "manager" && (propertyId === undefined || hasPropertyAccess(actor, propertyId));
     default:
       return false;

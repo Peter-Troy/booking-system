@@ -76,6 +76,13 @@ describe("reports and data permissions", () => {
     expect(can(admin, "report.view", "p9")).toBe(true);
   });
 
+  it("lets managers import bookings into their own properties, never front desk", () => {
+    expect(can(manager, "data.import")).toBe(true);
+    expect(can(manager, "data.import", "p1")).toBe(true);
+    expect(can(manager, "data.import", "p2")).toBe(false);
+    expect(can(frontdesk, "data.import", "p1")).toBe(false);
+  });
+
   it("keeps removing guest details and exporting everything admin-only", () => {
     for (const actor of [manager, frontdesk]) {
       expect(can(actor, "guest.erase")).toBe(false);
