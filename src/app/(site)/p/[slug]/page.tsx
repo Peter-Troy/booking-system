@@ -6,15 +6,15 @@ import { connection } from "next/server";
 import { CheckIcon, ClockIcon, MapPinIcon, UsersIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
-import { getPublishedProperty, type PublicUnitType } from "@/lib/dal/public";
+import { getPublishedProperty, publicAvailability, type PublicUnitType } from "@/lib/dal/public";
 import { formatMoney } from "@/lib/money";
 import { readPublicSearch, searchQueryString } from "@/lib/public-search";
 import { allow, visitorIp } from "@/lib/rate-limit";
 import { getSettings } from "@/lib/settings";
 import { fileUrl } from "@/lib/storage";
-import { formatTimeOfDay } from "@/lib/time";
+import { formatTimeOfDay, weekStartOf } from "@/lib/time";
 import { searchAvailability, type SearchResult } from "@/lib/bookings/service";
-import { addDays, todayLocal } from "@/lib/bookings/time";
+import { todayLocal } from "@/lib/bookings/time";
 import { BOOKING_MODE_INFO, PROPERTY_TYPE_LABELS, type BookingModeValue } from "@/lib/validation/property";
 import { cn } from "@/lib/utils";
 import { SearchForm } from "./search-form";
@@ -196,6 +196,7 @@ async function PropertyContent({ params, searchParams }: Props) {
   }
 
   const today = todayLocal(settings.timeZone);
+  const calendar = mode ? await publicAvailability(property, mode, settings.timeZone) : null;
   const shownTypes = property.unitTypes.filter((t) => !mode || t.bookingMode === mode);
   const contact = [property.contactPhone ?? settings.contactPhone, property.contactEmail ?? settings.contactEmail].filter(Boolean).join(" · ");
 
@@ -240,13 +241,16 @@ async function PropertyContent({ params, searchParams }: Props) {
                 ))}
               </div>
             )}
-            {mode && (
+            {mode && calendar && (
               <SearchForm
                 key={mode}
                 action={`/p/${property.slug}#availability`}
                 mode={mode}
                 today={today}
-                values={search?.query ?? { mode, ...(mode === "NIGHT" ? { checkIn: addDays(today, 7), checkOut: addDays(today, 8) } : {}) }}
+                values={search?.query ?? {}}
+                calendar={calendar}
+                locale={settings.locale}
+                weekStart={weekStartOf(settings.locale)}
               />
             )}
             {searchError && <p className="text-sm text-destructive">{searchError}</p>}

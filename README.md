@@ -25,7 +25,7 @@ Each business that buys the system gets its own separate copy, with its own name
 | Today | Dashboard shows today's arrivals, departures, events, and pencil bookings ending soon |
 | Offline backup | Printable 7-day list per property, and a morning email with the same list |
 | Going live | Docker image, first-time setup page, timed jobs, step-by-step guide in [docs/DEPLOY.md](docs/DEPLOY.md) |
-| Customer website | Home page with published properties, property pages (photos, amenities, rules, map), availability search by night / day / hour, price breakdown with taxes |
+| Customer website | Home page with published properties, property pages (photos, amenities, rules, map), a calendar for picking dates (fully booked dates are crossed out), availability search by night / day / hour, price breakdown with taxes |
 | Online requests | Guest sends a request → a free unit is held automatically until the hold time runs out; limit on open requests per phone/email; blocked senders refused; "I'm not a robot" check (Turnstile, when keys are set); switch in Settings to turn requests on |
 | Requests inbox | Staff see waiting requests, get an email and a pop-up with a chime; confirm, decline, extend the hold, or decline & block the sender; reminder email 2 hours before a hold runs out |
 | Guest emails | Request received, confirmed, declined, cancelled, expired; failed emails are retried by the timed job |
@@ -33,6 +33,7 @@ Each business that buys the system gets its own separate copy, with its own name
 | Guest accounts (optional) | Sign up with email confirmation, sign in, forgot password; "My bookings" shows every booking made with that email |
 | Reports | Managers and admins: occupancy per type (nights, days or hours, minus blocked days), money booked vs collected, still to collect, payments by method, bookings by source, how online requests ended; any date range and property |
 | Spreadsheets | Download bookings, payments and occupancy for the chosen period as CSV (opens in Excel or Google Sheets) |
+| Import bookings | Managers and admins: bring in existing bookings from a CSV file (Bookings → Import). Every row is checked and shown before saving; clashes are left out, agreed prices and earlier payments are kept, and guests aren't emailed |
 | Change log | Every change records who made it and when; admins can search and filter it, and see what changed |
 | Remove guest details | Admins can remove a guest's name, phone, email, notes and online account on request (also from the change log); bookings and amounts stay for reports |
 | Export everything | Admins can download all business data as one JSON file (Settings → Your data); passwords and login secrets are left out |
@@ -99,6 +100,7 @@ src/components/manage/       shared owner-app screen pieces
 src/lib/                     business logic: permissions, money, times, settings, storage
 src/lib/dal/                 data access: every read checks who is signed in (public.ts only returns published things)
 src/lib/bookings/online.ts   online requests, guest cancelling, extending holds, blocking senders
+src/lib/import/              importing existing bookings from a spreadsheet
 src/lib/notify.ts            guest and staff emails
 src/lib/guest-auth.ts        optional guest accounts (separate from staff logins)
 src/lib/validation/          form rules (required fields, valid prices, opening hours…)

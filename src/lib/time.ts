@@ -49,6 +49,17 @@ export const WEEKDAYS = [
   { value: 6, short: "Sat", long: "Saturday" },
 ] as const;
 
+/** The first day of the week where the business is (0 = Sunday, 1 = Monday…). */
+export function weekStartOf(locale: string): number {
+  try {
+    type WeekInfo = { firstDay: number };
+    const l = new Intl.Locale(locale) as Intl.Locale & { getWeekInfo?: () => WeekInfo; weekInfo?: WeekInfo };
+    return (l.getWeekInfo?.() ?? l.weekInfo)!.firstDay % 7;
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * Formats a range of calendar dates (stored as UTC midnight), e.g. "Dec 20, 2026 – Jan 3, 2027".
  * Uses UTC so the dates never shift with the server's time zone.
