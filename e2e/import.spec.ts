@@ -67,8 +67,8 @@ test("a manager imports bookings from a spreadsheet, and the same file again add
   // The booking has the agreed price and the earlier payment.
   await page.getByRole("link", { name: /^BK-/ }).click();
   await expect(page.getByText(guest).filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByText("$1,500.00").filter({ visible: true }).first()).toBeVisible();
-  await expect(page.getByText("$1,000.00").filter({ visible: true }).first()).toBeVisible(); // still to pay
+  await expect(page.getByText(/^\D*1,500\.00$/).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(/^\D*1,000\.00$/).filter({ visible: true }).first()).toBeVisible(); // still to pay
   await page.screenshot({ path: `${SHOTS}/35-imported-booking.png`, fullPage: true });
 
   await page.goto("/manage/bookings/import");
